@@ -12,21 +12,21 @@ Built on the corpus of [legal-ai-rag-assistant](https://github.com/nadeem9986/le
 3. `rag/evaluate.py` scores each strategy on `data/golden.json` (31 questions). A chunk counts as relevant only if it is from the expected page **and** contains the answer text, so "right page, wrong paragraph" is a miss.
 4. `rag/answer.py` builds a prompt with numbered chunks, asks for `[n]` citations, and checks every citation points at a retrieved chunk.
 
-## Results (31 questions, 137 chunks after cleaning)
+## Results (31 questions, 137 chunks after cleaning, corpus from `scrape_corpus.py`)
 
 | strategy | hit@1 | hit@3 | hit@5 | MRR | nDCG@5 | ms/query (1 CPU) |
 |---|---|---|---|---|---|---|
-| bm25 | 0.613 | 0.806 | 0.806 | 0.704 | 0.689 | 0 |
-| dense | 0.839 | 0.871 | 0.871 | 0.855 | 0.806 | 11 |
-| hybrid | 0.774 | 0.839 | 0.839 | 0.801 | 0.749 | 11 |
-| hybrid+rerank | 0.806 | 0.903 | 0.903 | 0.849 | 0.835 | 1151 |
+| bm25 | 0.677 | 0.903 | 0.903 | 0.785 | 0.763 | 1 |
+| dense | 0.903 | 0.968 | 0.968 | 0.935 | 0.890 | 12 |
+| hybrid | 0.839 | 0.935 | 0.935 | 0.882 | 0.833 | 12 |
+| hybrid+rerank | 0.935 | 1.000 | 1.000 | 0.968 | 0.945 | 1069 |
 
 What this says, honestly:
 - Dense beats BM25 by a wide margin on natural-language questions.
-- The cross-encoder is the only thing that raised hit@3/hit@5 (0.87 to 0.90), but it costs about 100x the latency and did not beat dense on hit@1 or MRR.
-- Hybrid fusion did **not** help here. With only 10 short pages BM25 adds noise. It tends to matter more on large corpora with rare keywords and IDs.
+- The cross-encoder gives the best numbers on every metric (hit@3 0.97 to 1.00, hit@1 0.90 to 0.94) but costs about 100x the latency (1 s vs 12 ms per query on one CPU).
+- Hybrid fusion did **not** beat dense here. With only 10 short pages BM25 adds noise. It tends to matter more on large corpora with rare keywords and IDs.
 - 31 questions is small. One question is 3.2 points, so differences under about 6 points are noise. Treat this as a harness to re-run on your own corpus, not a benchmark.
-- Boilerplate removal helped dense (0.806 to 0.839 hit@1) but not BM25 (see `results.md` for the uncleaned run).
+- The pages change over time, so a later scrape can give different numbers. These numbers were measured on the scrape of 2026-12-01 (the `python -m rag.evaluate` run also compares against an uncleaned corpus and is slow on one CPU, a few minutes).
 
 ## Run it
 
