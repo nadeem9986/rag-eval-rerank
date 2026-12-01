@@ -2,3 +2,5 @@ data/docs.json
 data/cache/
 __pycache__/
 .venv/
+data/cache/
+usecases_results.json

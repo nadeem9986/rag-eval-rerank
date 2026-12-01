@@ -28,6 +28,10 @@ What this says, honestly:
 - 31 questions is small. One question is 3.2 points, so differences under about 6 points are noise. Treat this as a harness to re-run on your own corpus, not a benchmark.
 - The pages change over time, so a later scrape can give different numbers. These numbers were measured on the scrape of 2026-12-01 (the `python -m rag.evaluate` run also compares against an uncleaned corpus and is slow on one CPU, a few minutes).
 
+## Real answer check (not just retrieval)
+
+`python usecases.py` runs 10 real questions through retrieve, rerank, answer with citations on Groq `openai/gpt-oss-20b`: 10 of 10 pass. 7 answerable questions (answer contains the expected fact and cites the right document, no invalid citations) and 3 unanswerable ones (capital gains rate, US tourist visa, Bengaluru weather), which all got "I don't have information on that". Edge inputs: empty or whitespace question, 3000-character question and a prompt-injection line all behaved safely; a Spanish question returned "I don't have information" because the corpus and retriever are English. The retrieval numbers above measure ranking only; this section measures the final answers.
+
 ## Run it
 
 ```bash
