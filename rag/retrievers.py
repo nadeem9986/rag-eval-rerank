@@ -1,6 +1,6 @@
 """Four retrieval strategies over the same chunks: bm25, dense, hybrid (RRF), hybrid + cross-encoder rerank.
 All models are free and run on CPU through ONNX (fastembed), no API key."""
-import re
+import hashlib, json, os, re
 import numpy as np
 from rank_bm25 import BM25Okapi
 from fastembed import TextEmbedding
@@ -25,6 +25,19 @@ class Retriever:
             self._reranker = TextCrossEncoder(self.rerank_model)
         return self._reranker
 
+    def _rerank_scores(self, q, cand):
+        """Cross-encoder scores, cached on disk (data/cache/rerank.json, git-ignored) so reruns of the evaluation are fast."""
+        path = "data/cache/rerank.json"
+        if not hasattr(self, "_rc"):
+            self._rc = json.load(open(path)) if os.path.exists(path) else {}
+        key = lambda i: hashlib.sha1((q + "\x00" + self.chunks[i]["text"]).encode()).hexdigest()
+        todo = [i for i in cand if key(i) not in self._rc]
+        if todo:
+            new = list(self.reranker.rerank(q, [self.chunks[i]["text"] for i in todo], batch_size=4))
+            for i, s in zip(todo, new): self._rc[key(i)] = float(s)
+            os.makedirs("data/cache", exist_ok=True); json.dump(self._rc, open(path, "w"))
+        return [self._rc[key(i)] for i in cand]
+
     def bm25_rank(self, q, k):
         s = self.bm25.get_scores(_tok(q)); return list(np.argsort(-s)[:k])
 
@@ -42,7 +55,7 @@ class Retriever:
 
     def rerank_rank(self, q, k, pool=20):
         cand = self.hybrid_rank(q, pool)
-        scores = list(self.reranker.rerank(q, [self.chunks[i]["text"] for i in cand], batch_size=4))
+        scores = self._rerank_scores(q, cand)
         order = np.argsort(-np.array(scores))
         return [cand[j] for j in order[:k]]
 
