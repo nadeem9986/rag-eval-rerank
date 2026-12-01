@@ -1,0 +1,4 @@
+data/docs.json
+data/cache/
+__pycache__/
+.venv/
