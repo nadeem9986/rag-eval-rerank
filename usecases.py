@@ -4,7 +4,7 @@ Pass rules: answerable -> answer contains an expected phrase AND cites a chunk f
 import json, re, sys
 from rag.ingest import load_chunks
 from rag.retrievers import Retriever
-from rag.answer import answer
+from rag.answer import ask
 
 CASES = [
  ("Can a gift deed for a minor son be accepted by his father?", "Gift Deed", r"guardian"),
@@ -17,13 +17,15 @@ CASES = [
  ("What is the capital gains tax rate on selling shares in India?", None, None),
  ("How do I apply for a US tourist visa?", None, None),
  ("What is the weather in Bengaluru today?", None, None),
+ ("¿Hay que registrar un testamento?", "Will In Favour Of Family", r"no es obligatorio|no es necesario|no.*obligator|no.*registr"),
+ ("Do I have 5 years to file a consumer complaint, and what is the weather in Bengaluru?", "Consumer Complaint", r"two years|2 years"),
 ]
 NOINFO = re.compile(r"don.t have information|do not have information|no information|not (?:covered|mentioned|provided|contain)", re.I)
 
 def main():
     r = Retriever(load_chunks()); res = []
     for q, doc, pat in CASES:
-        hits = r.search(q, 4, "hybrid+rerank"); out = answer(q, hits)
+        out = ask(q, r); hits = out["hits"]
         a = out["answer"]; cited = [hits[n - 1]["doc"] for n in out["citations"]["cited"] if 1 <= n <= len(hits)]
         if doc:
             ok = bool(re.search(pat, a, re.I)) and doc in cited and not out["citations"]["invalid"]
